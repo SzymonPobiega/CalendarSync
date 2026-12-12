@@ -3,3 +3,5 @@ obj/
 *.user
 appsettings.local.json
 calsync.json
+
+/.vs/

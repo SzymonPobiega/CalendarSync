@@ -15,31 +15,32 @@ public static class SyncRules
     [
         // Company calendar -> iCloud "Home": show up as "Spotkanie Szymon", hide anything private.
         new ReplicationRule(
-            Name: "work-to-home",
-            Source: new CalendarRef("work", "primary"),
-            Target: new CalendarRef("icloud", "Home"),
+            Name: "particular-to-work",
+            Source: new CalendarRef("particular", "szymon.pobiega@particular.net"),
+            Target: new CalendarRef("icloud", "Work"),
             TargetTitle: "Spotkanie Szymon",
-            Filter: EventFilters.Standard("private", "lunch"),
+            Filter: EventFilters.Standard(),
             // While migrating from another sync tool (e.g. OneCal): don't duplicate entries it already created at the same time.
             SkipIfSameTimeExists: true),
-
-        // Personal Google calendar -> iCloud "Home".
-        new ReplicationRule(
-            Name: "personal-to-home",
-            Source: new CalendarRef("personal", "primary"),
-            Target: new CalendarRef("icloud", "Home"),
-            TargetTitle: "Szymon busy",
-            // Any lambda works, so you can express arbitrary logic:
-            Filter: e => EventFilters.Standard()(e) && e.End - e.Start >= TimeSpan.FromMinutes(15)),
     ];
 
     private static readonly IReadOnlyList<MoveRule> Moves =
     [
         new MoveRule(
-            Name: "family-appointments",
+            Name: "family-appointments-pawel",
             From: new CalendarRef("icloud", "Home"),
             To: new CalendarRef("icloud", "Family"),
-            Match: e => EventFilters.TitleContainsAny(e.Title, ["Piotr", "Pawel", "Ala"]),
-            Invite: ["partner@example.com"]),
+            Match: e => EventFilters.TitleContainsAny(e.Title, ["Pawel", "Paweł"]),
+            Invite: ["pawel.pobiega@icloud.com"]),
+        new MoveRule(
+            Name: "family-appointments-piotr",
+            From: new CalendarRef("icloud", "Home"),
+            To: new CalendarRef("icloud", "Family"),
+            Match: e => EventFilters.TitleContainsAny(e.Title, ["Piotr"]), []),
+        new MoveRule(
+            Name: "family-appointments-ala",
+            From: new CalendarRef("icloud", "Home"),
+            To: new CalendarRef("icloud", "Family"),
+            Match: e => EventFilters.TitleContainsAny(e.Title, ["Ala", "Alicja"]), [])
     ];
 }
