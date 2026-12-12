@@ -11,6 +11,9 @@ public static class Commands
     {
         var options = sp.GetRequiredService<IOptions<CalSyncOptions>>().Value;
 
+        if (options.Google.Count == 0 && options.CalDav.Count == 0)
+            Console.WriteLine("No accounts configured. Create a config file (see calsync.example.json) and point CALSYNC_CONFIG_FILE at it.");
+
         foreach (var name in options.Google.Keys)
         {
             Console.WriteLine($"Google '{name}':");

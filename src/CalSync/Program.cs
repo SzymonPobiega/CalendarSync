@@ -11,7 +11,10 @@ var command = args.FirstOrDefault() ?? "run";
 
 var builder = Host.CreateApplicationBuilder();   // args are commands, not configuration
 // Home Assistant add-on: put calsync.json into the add-on's config folder (mounted at /config). Environment variables also work: CalSync__DryRun=true
-builder.Configuration.AddJsonFile(Environment.GetEnvironmentVariable("CALSYNC_CONFIG_FILE") ?? "/config/calsync.json", optional: true, reloadOnChange: false);
+var configFile = Path.GetFullPath(Environment.GetEnvironmentVariable("CALSYNC_CONFIG_FILE") ?? "/config/calsync.json");   // relative paths: relative to the current directory
+if (Environment.GetEnvironmentVariable("CALSYNC_CONFIG_FILE") is not null && !File.Exists(configFile))
+    Console.Error.WriteLine($"Warning: CALSYNC_CONFIG_FILE points to '{configFile}', which does not exist.");
+builder.Configuration.AddJsonFile(configFile, optional: true, reloadOnChange: false);
 builder.Configuration.AddJsonFile("appsettings.local.json", optional: true);
 builder.Logging.AddSimpleConsole(o => { o.SingleLine = true; o.TimestampFormat = "HH:mm:ss "; });
 
