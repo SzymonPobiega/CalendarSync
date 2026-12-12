@@ -159,6 +159,7 @@ Limit: a hand-made event with the same time and title also suppresses a copy.
 
 ## 6. Home Assistant Green
 
-See the README section "Home Assistant Green". The config file goes to the add-on's config folder:
-with the Samba share enabled it is the folder `addon_configs/local_calsync/`, as `calsync.json` (use `CALSYNC_CONFIG_FILE` only for running outside HA).
-Because accounts *and rules* live in that file, changing a rule is: edit `calsync.json` (File Editor / Samba), restart the add-on. No rebuild.
+Install the add-on from the store by repository URL (see the README, section "Home Assistant Green").
+The config file goes into the add-on's config folder: with the *Samba share* add-on enabled it is the folder
+`addon_configs/<something>_calsync/` (the prefix is generated; the add-on log prints the exact path it looks for), file name `calsync.json`.
+Because accounts *and rules* live in that file, changing a rule is: edit `calsync.json`, restart the add-on. No rebuild.
