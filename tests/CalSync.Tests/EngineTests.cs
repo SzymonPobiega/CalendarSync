@@ -165,6 +165,19 @@ public class EngineTests
         Assert.Equal(2, HomeEvents().Count);
     }
 
+    [Fact]
+    public async Task Purge_deletes_only_events_created_by_that_rule()
+    {
+        _target.Seed(Home, "foreign", Plain("foreign", "Spotkanie", Now.AddHours(2)));
+        _source.Events.AddRange([Ev("a", "Standup", 2), Ev("b", "Review", 5)]);
+        var engine = Engine(Replicate(WorkToHome()));
+        await engine.RunOnceAsync(default);
+        Assert.Equal(3, HomeEvents().Count);
+
+        Assert.Equal(2, await engine.PurgeAsync("work-to-home", default));
+        Assert.Equal(["foreign"], _target.Calendars["icloud/Home"].Keys);
+    }
+
     // ---- move rules --------------------------------------------------------------------------------------------
 
     private static MoveRule Move() => new("family", Home, Family, e => EventFilters.TitleContainsAny(e.Title, ["Piotr", "Pawel", "Ala"]), ["partner@example.com"]);

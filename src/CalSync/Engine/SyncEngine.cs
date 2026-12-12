@@ -1,3 +1,4 @@
+using CalSync.Domain;
 using CalSync.Rules;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -48,9 +49,13 @@ public sealed class SyncEngine(
         var desired = ReplicationPlanner.Desired(rule, sourceEvents, end);
         var plan = ReplicationPlanner.Plan(rule, desired, targetEvents);
 
-        log.LogInformation("[{Rule}] {Source} -> {Target}: {Src} source events, {Des} to replicate; +{C} ~{U} -{D}, skipped {S} (same time already exists)",
-            rule.Name, rule.Source, rule.Target, sourceEvents.Count, desired.Count, plan.Create.Count, plan.Update.Count, plan.Delete.Count, plan.SkippedForeign);
+        log.LogInformation("[{Rule}] {Source} -> {Target}: {Src} source events, {Des} to replicate; +{C} ~{U} -{D}, skipped {S} (same time+title already exists; SkipIfSameTimeExists={Flag}; {Foreign} foreign events on target)",
+            rule.Name, rule.Source, rule.Target, sourceEvents.Count, desired.Count, plan.Create.Count, plan.Update.Count, plan.Delete.Count, plan.SkippedForeign,
+            rule.SkipIfSameTimeExists, targetEvents.Count(t => t.SyncRule is null));
         if (plan.IsEmpty) return;
+
+        if (rule.SkipIfSameTimeExists)
+            foreach (var d in plan.Create) LogNearMisses(rule, d, targetEvents);
 
         foreach (var d in plan.Create)
         {
@@ -67,6 +72,35 @@ public sealed class SyncEngine(
             log.LogInformation("[{Rule}] delete {Uid} ({Start:u})", rule.Name, existing.Uid, existing.Start);
             if (!_opt.DryRun) await targets.DeleteAsync(existing, ct);
         }
+    }
+
+    /// <summary>Explains why a copy is about to be created although SkipIfSameTimeExists is on: shows what already sits at that time.</summary>
+    private void LogNearMisses(ReplicationRule rule, DesiredEvent d, IEnumerable<TargetEvent> targetEvents)
+    {
+        var near = targetEvents.Where(t => t.SyncRule is null && t.Start < d.End && t.End > d.Start).Take(3).ToList();
+        if (near.Count == 0)
+            log.LogInformation("[{Rule}]   no foreign event overlaps {Start:u}-{End:u}", rule.Name, d.Start, d.End);
+        foreach (var t in near)
+            log.LogInformation("[{Rule}]   {Start:u}-{End:u} not matched by foreign '{Title}' {TStart:u}-{TEnd:u} (title equal: {TitleEq}, start equal: {StartEq}, end equal: {EndEq})",
+                rule.Name, d.Start, d.End, t.Title, t.Start, t.End,
+                string.Equals(t.Title.Trim(), d.Title.Trim(), StringComparison.OrdinalIgnoreCase), t.Start == d.Start, t.End == d.End);
+    }
+
+    /// <summary>Deletes every event on the rule's target calendar that was created by the named replication rule (honours DryRun).</summary>
+    public async Task<int> PurgeAsync(string ruleName, CancellationToken ct)
+    {
+        var rule = rules.Replication.FirstOrDefault(r => r.Name == ruleName)
+            ?? throw new InvalidOperationException($"Unknown rule '{ruleName}'. Known: {string.Join(", ", rules.Replication.Select(r => r.Name))}");
+        var now = clock.GetUtcNow();
+        var events = await targets.GetEventsAsync(rule.Target, now.AddDays(-7), now.AddDays(_opt.WindowDays + 1), ct);
+        var own = events.Where(e => e.SyncRule == rule.Name).ToList();
+        foreach (var e in own)
+        {
+            log.LogInformation("[{Rule}] purge {Uid} ({Start:u})", rule.Name, e.Uid, e.Start);
+            if (!_opt.DryRun) await targets.DeleteAsync(e, ct);
+        }
+        log.LogInformation("[{Rule}] purged {Count} events{DryRun}", rule.Name, own.Count, _opt.DryRun ? " (DRY RUN, nothing deleted)" : "");
+        return own.Count;
     }
 
     private async Task MoveAsync(MoveRule rule, CancellationToken ct)
