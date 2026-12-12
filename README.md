@@ -25,26 +25,8 @@ events not created by a rule are never modified by replication; moves are create
 
 ## Setup
 
-### 1. Google (once per Google account)
-1. <https://console.cloud.google.com> -> new project -> enable **Google Calendar API**.
-2. OAuth consent screen -> User type *External* -> add your account(s) as test users, then **Publish app** ("In production").
-   While in *Testing* status Google expires refresh tokens after 7 days. Unverified apps are fine for personal use (you click through a warning once).
-3. Credentials -> *OAuth client ID* -> type **Desktop app**. Put ClientId/ClientSecret into the config (see `calsync.example.json`).
-4. On a machine with a browser: `dotnet run --project src/CalSync -- auth personal` and sign in; paste the printed refresh token into the config. Repeat for `work`.
-
-**Company account:** Workspace admins can block third-party OAuth apps. If sign-in is refused with "access blocked / admin policy",
-you need the admin to allow your client ID (and check that your company's policy allows copying calendar data at all).
-Only the scope `calendar.readonly` is requested; the company calendar is never written to.
-
-### 2. iCloud
-Create an **app-specific password** at <https://appleid.apple.com> (Sign-In and Security). Use your Apple ID as `Username`
-and `Email` (used as ORGANIZER for invitations). Calendar names in rules are the display names shown in the Calendar app.
-
-### 3. Rules
-Edit `SyncRules.cs`. List what is available: `dotnet run --project src/CalSync -- calendars`.
-
-### 4. Try it
-Keep `"DryRun": true`, run `dotnet run --project src/CalSync -- once`, check the log, then set it to `false`.
+Step-by-step instructions (Google Cloud console, OAuth consent screen, refresh tokens, iCloud app password, config, dry run):
+**[docs/SETUP.md](docs/SETUP.md)**.
 
 Commands: `run` (default, loops), `once`, `auth <google-account>`, `calendars`.
 
@@ -58,7 +40,7 @@ docker buildx build --platform linux/arm64 -t ghcr.io/<you>/calsync-aarch64:0.1.
 1. Copy `homeassistant/calsync/` to `/addons/calsync/` on the HA host (Samba or SSH add-on), set the `image:` in `config.yaml`
    (keep `{arch}`), and make sure the image name/tag matches `version`. Make the registry package public or log in.
 2. Settings -> Add-ons -> Add-on store -> ⋮ -> Check for updates -> *Local add-ons* -> CalSync -> Install.
-3. Put your config at `/addon_configs/<id>_calsync/calsync.json` (see `calsync.example.json`), start the add-on, watch the Log tab.
+3. Put your config at `addon_configs/local_calsync/calsync.json` on the HA host (see `calsync.example.json`), start the add-on, watch the Log tab.
 
 Whenever you change rules: rebuild, push, bump `version`, update the add-on.
 
