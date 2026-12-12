@@ -43,11 +43,16 @@ switch (command)
     case "auth":      // CalSync auth <google-account>  -> prints a refresh token
         return await GoogleAuth.RunAsync(host.Services, args.ElementAtOrDefault(1), ct);
 
+    case "purge":     // CalSync purge <rule-name>  -> deletes the events that rule created (honours CalSync:DryRun)
+        if (args.Length < 2) { Console.Error.WriteLine("Usage: CalSync purge <replication-rule-name>"); return 2; }
+        await host.Services.GetRequiredService<SyncEngine>().PurgeAsync(args[1], ct);
+        return 0;
+
     case "calendars": // list what each configured account offers (to fill in the rules)
         await Commands.ListCalendarsAsync(host.Services, ct);
         return 0;
 
     default:
-        Console.Error.WriteLine("Usage: CalSync [run | once | auth <google-account> | calendars]");
+        Console.Error.WriteLine("Usage: CalSync [run | once | auth <google-account> | calendars | purge <rule>]");
         return 2;
 }
