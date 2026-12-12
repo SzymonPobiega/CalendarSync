@@ -65,6 +65,20 @@ public class MiscTests
     }
 
     [Fact]
+    public void PrepareMove_rewrites_the_uid_of_every_vevent_and_keeps_the_recurrence()
+    {
+        var moved = Ics.PrepareMove(WeeklySeries, "new-uid@x", null, []).Replace("\r\n ", "");
+        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(moved, "UID:new-uid@x").Count);
+        Assert.DoesNotContain("UID:s1", moved);
+        Assert.Contains("RRULE:FREQ=WEEKLY", moved);
+        Assert.Contains("RECURRENCE-ID", moved);
+        Assert.Contains("EXDATE", moved);
+        Assert.DoesNotContain("ATTENDEE", moved);
+        Assert.Equal(Ics.MovedUid("s1", "a/b"), Ics.MovedUid("s1", "a/b"));
+        Assert.NotEqual(Ics.MovedUid("s1", "a/b"), Ics.MovedUid("s1", "a/c"));
+    }
+
+    [Fact]
     public void Google_mapping_handles_timed_allday_and_ooo_events()
     {
         var timed = GoogleCalendars.Map(new Event
