@@ -151,7 +151,7 @@ public class RuleLoaderTests
         var config = new ConfigurationBuilder().AddJsonFile(Path.Combine(dir.FullName, "calsync.example.json")).Build();   // also proves comments are allowed
         var options = config.GetSection(CalSyncOptions.Section).Get<CalSyncOptions>()!;
         var rules = RuleLoader.Build(options, NoCodeRules);
-        Assert.Equal(2, rules.Replication.Count);
-        Assert.Single(rules.Moves);
+        Assert.Single(rules.Replication);
+        Assert.Equal(3, rules.Moves.Count);
     }
 }
