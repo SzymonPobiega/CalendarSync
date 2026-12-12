@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CalSync/CalSync.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CalSync.Tests/CalSync.Tests.csproj" />
+  </Folder>
+</Solution>

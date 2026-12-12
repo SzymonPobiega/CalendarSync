@@ -1,0 +1,50 @@
+using CalSync;
+using CalSync.CalDav;
+using CalSync.Engine;
+using CalSync.Google;
+using CalSync.Rules;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+
+var command = args.FirstOrDefault() ?? "run";
+
+var builder = Host.CreateApplicationBuilder();   // args are commands, not configuration
+// Home Assistant add-on: put calsync.json into the add-on's config folder (mounted at /config). Environment variables also work: CalSync__DryRun=true
+builder.Configuration.AddJsonFile(Environment.GetEnvironmentVariable("CALSYNC_CONFIG_FILE") ?? "/config/calsync.json", optional: true, reloadOnChange: false);
+builder.Configuration.AddJsonFile("appsettings.local.json", optional: true);
+builder.Logging.AddSimpleConsole(o => { o.SingleLine = true; o.TimestampFormat = "HH:mm:ss "; });
+
+builder.Services.Configure<CalSyncOptions>(builder.Configuration.GetSection(CalSyncOptions.Section));
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton(SyncRules.Build());
+builder.Services.AddSingleton<GoogleCalendars>();
+builder.Services.AddSingleton<ISourceCalendars>(sp => sp.GetRequiredService<GoogleCalendars>());
+builder.Services.AddSingleton<CalDavCalendars>();
+builder.Services.AddSingleton<ITargetCalendars>(sp => sp.GetRequiredService<CalDavCalendars>());
+builder.Services.AddSingleton<SyncEngine>();
+builder.Services.AddHostedService<Worker>();
+
+using var host = builder.Build();
+var ct = CancellationToken.None;
+
+switch (command)
+{
+    case "run":
+        await host.RunAsync();
+        return 0;
+
+    case "once":      // one sync pass, then exit (honours CalSync:DryRun)
+        return await host.Services.GetRequiredService<SyncEngine>().RunOnceAsync(ct) == 0 ? 0 : 1;
+
+    case "auth":      // CalSync auth <google-account>  -> prints a refresh token
+        return await GoogleAuth.RunAsync(host.Services, args.ElementAtOrDefault(1), ct);
+
+    case "calendars": // list what each configured account offers (to fill in the rules)
+        await Commands.ListCalendarsAsync(host.Services, ct);
+        return 0;
+
+    default:
+        Console.Error.WriteLine("Usage: CalSync [run | once | auth <google-account> | calendars]");
+        return 2;
+}

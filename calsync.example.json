@@ -1,0 +1,22 @@
+{
+  "CalSync": {
+    "PollIntervalMinutes": 5,
+    "WindowDays": 7,
+    "MoveWindowDays": 90,
+    "DryRun": true,
+
+    "Google": {
+      "personal": { "ClientId": "xxx.apps.googleusercontent.com", "ClientSecret": "...", "RefreshToken": "run: CalSync auth personal" },
+      "work":     { "ClientId": "xxx.apps.googleusercontent.com", "ClientSecret": "...", "RefreshToken": "run: CalSync auth work" }
+    },
+
+    "CalDav": {
+      "icloud": {
+        "Url": "https://caldav.icloud.com/",
+        "Username": "your-apple-id@example.com",
+        "Password": "app-specific-password",
+        "Email": "your-apple-id@example.com"
+      }
+    }
+  }
+}
