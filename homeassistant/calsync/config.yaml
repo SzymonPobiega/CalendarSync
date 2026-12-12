@@ -7,7 +7,7 @@ startup: application
 boot: auto
 init: false
 # Pre-built image (see README): Home Assistant pulls it instead of building on the Green.
-image: ghcr.io/YOUR_GITHUB_USER/calsync-{arch}
+image: ghcr.io/SzymonPobiega/calsync-{arch}
 # /addon_configs/<slug>/ on the HA host is mounted at /config inside the add-on; put calsync.json there.
 map:
   - addon_config:rw
