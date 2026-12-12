@@ -58,7 +58,7 @@ This is the "OAuth consent screen". Open it via menu **☰ -> APIs & Services ->
 cp calsync.example.json calsync.json      # calsync.json is git-ignored
 ```
 Fill in `ClientId` / `ClientSecret` for each Google account entry (the same values for both accounts if you use one client),
-and the iCloud section (step 4). The account names (`personal`, `work`, `icloud`) are the names you use in `SyncRules.cs`.
+and the iCloud section (step 4). The account names (`personal`, `work`, `icloud`) are the names you use in the rules (`Source`, `Target`, `From`, `To`).
 Leave `RefreshToken` empty for now.
 
 All commands below use the absolute path of the file:
