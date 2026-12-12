@@ -4,8 +4,10 @@ namespace CalSync.Rules;
 
 /// <summary>Copies events from a source calendar to a target calendar as one-off events with a fixed title.</summary>
 /// <param name="SkipIfSameTimeExists">Do not create a copy when the target calendar already holds an event that CalSync did not create
-/// (typed by hand, or synced by another tool such as OneCal) with exactly the same start and end. Useful while migrating from another
-/// sync tool. Existing events are never modified or deleted either way. Recurring events are compared by their first occurrence only.</param>
+/// (typed by hand, or synced by another tool such as OneCal) with exactly the same start, end <b>and title</b> (case-insensitive) as the copy
+/// would have. Different titles on the same time slot (e.g. a second source calendar replicated with another title) do not count.
+/// Useful while migrating from another sync tool. Existing events are never modified or deleted either way.
+/// Recurring events are compared by their first occurrence only.</param>
 public sealed record ReplicationRule(
     string Name,
     CalendarRef Source,

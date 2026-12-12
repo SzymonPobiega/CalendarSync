@@ -125,10 +125,12 @@ If your Apple ID is not an e-mail address, or you use a different CalDAV server,
 ### Migrating from OneCal (or another sync tool)
 Pause the OneCal sync (don't delete its entries yet) and set `SkipIfSameTimeExists: true` on the replication rule.
 CalSync never modifies or deletes events it didn't create, and with this option it also won't add a copy where an event with
-exactly the same start and end already exists in the target calendar. Check the log line `skipped N (same time already exists)`.
+exactly the same start, end and title (case-insensitive) already exists in the target calendar. Check the log line `skipped N (same time already exists)`.
 Later, delete OneCal's entries when you're ready; CalSync fills in the gaps on its next run.
-Limits: it matches on time only (not title), so a hand-made event at the same time also suppresses a copy, and
-recurring events are compared by their first occurrence only (OneCal normally creates one-off copies, so this is usually fine).
+The title is compared with the rule's `TargetTitle`, so with two source calendars replicated as "Spotkanie Szymon" and "Spotkanie Monika"
+into the same Apple calendar, each rule only recognises its own entries and a same-time entry with the other title doesn't suppress anything.
+Make sure `TargetTitle` is spelled exactly like the titles OneCal produces.
+Limits: a hand-made event with the same time and title also suppresses a copy, and recurring events are compared by their first occurrence only (OneCal normally creates one-off copies, so this is usually fine).
 
 ## 6. Home Assistant Green
 

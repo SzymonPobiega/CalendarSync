@@ -135,8 +135,9 @@ public class EngineTests
     public async Task SkipIfSameTimeExists_ignores_foreign_events_with_identical_time_but_still_copies_others()
     {
         // an entry created by another tool (no CalSync marker), exactly matching the first source event
-        _target.Seed(Home, "onecal-1", Plain("onecal-1", "Busy", Now.AddHours(2)));
-        _target.Seed(Home, "onecal-2", Plain("onecal-2", "Busy", Now.AddHours(30)));   // different time than any source event
+        _target.Seed(Home, "onecal-1", Plain("onecal-1", "szymon's MEETING ", Now.AddHours(2)));
+        _target.Seed(Home, "onecal-2", Plain("onecal-2", "Szymon's meeting", Now.AddHours(30)));   // different time than any source event
+        _target.Seed(Home, "partner", Plain("partner", "Monika's meeting", Now.AddHours(5)));     // same time as "b", but another title
         _source.Events.AddRange([Ev("a", "Standup", 2), Ev("b", "Review", 5)]);
 
         var rule = WorkToHome() with { SkipIfSameTimeExists = true };
@@ -145,7 +146,7 @@ public class EngineTests
         await engine.RunOnceAsync(default);
 
         var events = HomeEvents();
-        Assert.Equal(3, events.Count);                                     // 2 foreign + 1 copy ("b")
+        Assert.Equal(4, events.Count);                                     // 3 foreign + 1 copy ("b"): the partner's same-time event has another title
         Assert.Single(events, e => e.SyncRule == "work-to-home" && e.Start == Now.AddHours(5));
         Assert.Contains("onecal-1", _target.Calendars["icloud/Home"].Keys);   // foreign events untouched
 
@@ -158,7 +159,7 @@ public class EngineTests
     [Fact]
     public async Task Without_the_option_foreign_events_do_not_prevent_copies()
     {
-        _target.Seed(Home, "onecal-1", Plain("onecal-1", "Busy", Now.AddHours(2)));
+        _target.Seed(Home, "onecal-1", Plain("onecal-1", "Szymon's meeting", Now.AddHours(2)));
         _source.Events.Add(Ev("a", "Standup", 2));
         await Engine(Replicate(WorkToHome())).RunOnceAsync(default);
         Assert.Equal(2, HomeEvents().Count);

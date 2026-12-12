@@ -25,6 +25,8 @@ public static class ReplicationPlanner
         return $"calsync-{hash}@calsync";
     }
 
+    private static string NormalizeTitle(string title) => title.Trim().ToUpperInvariant();
+
     public static IReadOnlyList<DesiredEvent> Desired(ReplicationRule rule, IEnumerable<SourceEvent> sourceEvents, DateTimeOffset windowEnd) =>
         sourceEvents
             .Where(e => e.Start < windowEnd && rule.Filter(e))
@@ -42,7 +44,7 @@ public static class ReplicationPlanner
         var desiredByUid = desired.ToDictionary(d => d.Uid);
 
         var foreign = rule.SkipIfSameTimeExists
-            ? targetEvents.Where(t => t.SyncRule is null).Select(t => (t.Start, t.End)).ToHashSet()
+            ? targetEvents.Where(t => t.SyncRule is null).Select(t => (t.Start, t.End, Title: NormalizeTitle(t.Title))).ToHashSet()
             : [];
         var skipped = 0;
         var create = new List<DesiredEvent>();
@@ -51,7 +53,7 @@ public static class ReplicationPlanner
         {
             if (!existing.TryGetValue(d.Uid, out var current))
             {
-                if (foreign.Contains((d.Start, d.End))) skipped++;
+                if (foreign.Contains((d.Start, d.End, NormalizeTitle(d.Title)))) skipped++;
                 else create.Add(d);
             }
             else if (current.Title != d.Title || current.Start != d.Start || current.End != d.End || current.IsRecurring)

@@ -13,12 +13,12 @@ public static class SyncRules
 
     private static readonly IReadOnlyList<ReplicationRule> Replication =
     [
-        // Company calendar -> iCloud "Home": show up as "Szymon's meeting", hide anything private.
+        // Company calendar -> iCloud "Home": show up as "Spotkanie Szymon", hide anything private.
         new ReplicationRule(
             Name: "work-to-home",
             Source: new CalendarRef("work", "primary"),
             Target: new CalendarRef("icloud", "Home"),
-            TargetTitle: "Szymon's meeting",
+            TargetTitle: "Spotkanie Szymon",
             Filter: EventFilters.Standard("private", "lunch"),
             // While migrating from another sync tool (e.g. OneCal): don't duplicate entries it already created at the same time.
             SkipIfSameTimeExists: true),
