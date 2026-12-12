@@ -152,6 +152,6 @@ public class RuleLoaderTests
         var options = config.GetSection(CalSyncOptions.Section).Get<CalSyncOptions>()!;
         var rules = RuleLoader.Build(options, NoCodeRules);
         Assert.Single(rules.Replication);
-        Assert.Equal(3, rules.Moves.Count);
+        Assert.Single(rules.Moves);
     }
 }

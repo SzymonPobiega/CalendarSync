@@ -1,0 +1,56 @@
+# Copy this file to .github/workflows/addon-image.yml (a token without the "workflow" scope cannot push it there).
+name: Build add-on image
+
+# Builds and pushes ghcr.io/<owner>/calsync-{aarch64,amd64}:<version> where <version> is read from calsync/config.yaml.
+# Home Assistant pulls exactly that tag, so bump "version" in calsync/config.yaml for every release.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "Dockerfile"
+      - "CalSync.slnx"
+      - "calsync/config.yaml"
+      - ".github/workflows/addon-image.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - { arch: aarch64, platform: linux/arm64 }
+          - { arch: amd64, platform: linux/amd64 }
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read version and lower-case owner
+        id: meta
+        run: |
+          version=$(sed -nE 's/^version:[[:space:]]*"?([^"[:space:]]+)"?.*/\1/p' calsync/config.yaml)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "owner=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: ${{ matrix.platform }}
+          push: true
+          tags: |
+            ghcr.io/${{ steps.meta.outputs.owner }}/calsync-${{ matrix.arch }}:${{ steps.meta.outputs.version }}
+            ghcr.io/${{ steps.meta.outputs.owner }}/calsync-${{ matrix.arch }}:latest
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}

@@ -1,0 +1,14 @@
+name: CalSync
+version: "0.1.0"
+slug: calsync
+description: Replicates Google Calendar events to iCloud and moves events between calendars, based on rules in a config file.
+url: https://github.com/SzymonPobiega/CalendarSync
+arch: [aarch64, amd64]
+startup: application
+boot: auto
+init: false
+# Pre-built by the addon-image workflow (see README); the tag is this file's "version". GHCR names must be lower case.
+image: ghcr.io/szymonpobiega/calsync-{arch}
+# The add-on's own config folder (addon_configs/<repo>_calsync on the HA host) is mounted at /config: put calsync.json there.
+map:
+  - addon_config:rw

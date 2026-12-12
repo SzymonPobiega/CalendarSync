@@ -32,17 +32,26 @@ Commands: `run` (default, loops), `once`, `auth <google-account>`, `calendars`, 
 
 ## Home Assistant Green
 
-The Green is `aarch64`. Build the image for it on your PC and push it to a registry, then install it as a local add-on:
+CalSync is an add-on repository, so it installs from the add-on store by URL.
 
-```bash
-docker buildx build --platform linux/arm64 -t ghcr.io/<you>/calsync-aarch64:0.1.0 --push .
-```
-1. Copy `homeassistant/calsync/` to `/addons/calsync/` on the HA host (Samba or SSH add-on), set the `image:` in `config.yaml`
-   (keep `{arch}`), and make sure the image name/tag matches `version`. Make the registry package public or log in.
-2. Settings -> Add-ons -> Add-on store -> ⋮ -> Check for updates -> *Local add-ons* -> CalSync -> Install.
-3. Put your config at `addon_configs/local_calsync/calsync.json` on the HA host (see `calsync.example.json`), start the add-on, watch the Log tab.
+1. Settings -> Add-ons -> **Add-on store** -> ⋮ (top right) -> **Repositories** -> paste
+   `https://github.com/SzymonPobiega/CalendarSync` -> Add.
+2. Find **CalSync** in the store (reload the page if needed), **Install**, but do not start it yet.
+3. Create the config file `calsync.json` in the add-on's config folder (`addon_configs/<something>_calsync/`, visible through
+   the *Samba share* or *Advanced SSH* add-on). Start from `calsync.example.json`, see [docs/SETUP.md](docs/SETUP.md). Keep `"DryRun": true`.
+4. Start the add-on and read the **Log** tab. When it looks right, set `"DryRun": false` and restart.
 
-Changing rules or accounts only needs an edit of `calsync.json` and a restart of the add-on. Rebuild the image only when the code changes (including rules written in `SyncRules.cs`).
+Changing rules or accounts later: edit `calsync.json`, restart the add-on.
+
+### Publishing a new version (maintainer)
+The add-on uses pre-built images `ghcr.io/szymonpobiega/calsync-{aarch64,amd64}:<version>`, built by
+a GitHub Actions workflow when code changes are pushed to `main`. The workflow file is kept in
+[`docs/addon-image.workflow.yml`](docs/addon-image.workflow.yml); **one-time:** copy it to `.github/workflows/addon-image.yml` and push
+(`mkdir -p .github/workflows && cp docs/addon-image.workflow.yml .github/workflows/addon-image.yml`).
+For a release, bump `version` in `calsync/config.yaml` in the same commit; Home Assistant then offers the update
+(once the workflow has finished). One-time: after the first workflow run, open the package on GitHub
+(profile -> Packages -> `calsync-aarch64` and `calsync-amd64` -> Package settings) and set the visibility to **Public**,
+otherwise Home Assistant cannot pull the image. The repository itself must be public too for the store to read it.
 
 ## Tests
 ```bash

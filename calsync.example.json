@@ -6,7 +6,7 @@
     "DryRun": true,
 
     "Google": {
-      "particular": { "ClientId": "xxx.apps.googleusercontent.com", "ClientSecret": "...", "RefreshToken": "run: CalSync auth particular" }
+      "work": { "ClientId": "xxx.apps.googleusercontent.com", "ClientSecret": "...", "RefreshToken": "run: CalSync auth work" }
     },
 
     "CalDav": {
@@ -16,6 +16,32 @@
         "Password": "app-specific-password",
         "Email": "your-apple-id@example.com"
       }
-    }
+    },
+
+    // Calendars are written "account/calendar": Google calendar id (see `CalSync calendars`) or iCloud calendar name.
+    // Skipped automatically: all-day, out-of-office, focus time, declined, cancelled and unanswered invitations.
+    "Replication": [
+      {
+        "Name": "work-to-home",
+        "Source": "work/you@company.example",
+        "Target": "icloud/Work",
+        "Title": "Meeting",
+        "ExcludeTitleContains": [ "private" ],
+        // While migrating from another sync tool (e.g. OneCal): don't duplicate entries it already created at the same time.
+        "SkipIfSameTimeExists": true
+      }
+    ],
+
+    // Moves events from one iCloud calendar to another when the title contains any of the words (whole words, case-insensitive)
+    // and optionally invites people. Rule names identify what a rule did: don't rename them later.
+    "Moves": [
+      {
+        "Name": "family-appointments",
+        "From": "icloud/Home",
+        "To": "icloud/Family",
+        "TitleContainsAny": [ "Anna", "Tom" ],
+        "Invite": [ "partner@example.com" ]
+      }
+    ]
   }
 }
