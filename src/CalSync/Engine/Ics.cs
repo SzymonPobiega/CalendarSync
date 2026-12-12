@@ -59,6 +59,26 @@ public static class Ics
         return result;
     }
 
+    /// <summary>
+    /// Deterministic UID for the copy of <paramref name="oldUid"/> that is created in another calendar. iCloud refuses (HTTP 412) a PUT whose UID
+    /// already exists in a different calendar of the account, and the original still exists while the copy is created, so the copy needs its own UID.
+    /// Being deterministic, a retry after a crash overwrites the same copy instead of creating a second one.
+    /// </summary>
+    public static string MovedUid(string oldUid, string destinationCalendar)
+    {
+        var hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes($"{oldUid}|{destinationCalendar}")))[..32].ToLowerInvariant();
+        return $"calsync-moved-{hash}@calsync";
+    }
+
+    /// <summary>Gives every VEVENT of the resource a new UID and (if <paramref name="organizerEmail"/> is set) adds the invitees. Everything else is preserved.</summary>
+    public static string PrepareMove(string ics, string newUid, string? organizerEmail, IEnumerable<string> invitees)
+    {
+        var calendar = Calendar.Load(ics) ?? throw new InvalidOperationException("Cannot parse iCalendar data.");
+        foreach (var ev in calendar.Events) ev.Uid = newUid;
+        var serialized = new Ical.Net.Serialization.CalendarSerializer().SerializeToString(calendar)!;
+        return organizerEmail is null ? serialized : AddAttendees(serialized, organizerEmail, invitees);
+    }
+
     /// <summary>Adds ORGANIZER (if missing) and the given attendees to every VEVENT of the resource.</summary>
     public static string AddAttendees(string ics, string organizerEmail, IEnumerable<string> invitees)
     {

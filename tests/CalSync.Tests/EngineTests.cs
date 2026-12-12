@@ -209,6 +209,7 @@ public class EngineTests
         var moved = Assert.Single(_target.Calendars["icloud/Family"]).Value;
         Assert.Contains("RRULE:FREQ=DAILY", moved);
         Assert.Contains("ATTENDEE", moved);
+        Assert.DoesNotContain("UID:series", moved);
     }
 
     // ---- move rules --------------------------------------------------------------------------------------------
@@ -231,6 +232,7 @@ public class EngineTests
         Assert.Contains("mailto:partner@example.com", moved.Replace("\r\n ", ""));
         Assert.Contains("ORGANIZER", moved);
         Assert.Contains("Dentist for Piotr", moved);
+        Assert.Equal(Ics.MovedUid("1", "icloud/Family"), Assert.Single(_target.Calendars["icloud/Family"]).Key);   // new UID, original deleted
     }
 
     [Fact]

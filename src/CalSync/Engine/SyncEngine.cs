@@ -127,9 +127,11 @@ public sealed class SyncEngine(
                 organizer is null ? "" : $", inviting {string.Join(", ", rule.Invite)}");
             if (_opt.DryRun) continue;
 
-            var ics = organizer is null ? ev.RawIcs : Ics.AddAttendees(ev.RawIcs, organizer, rule.Invite);
-            // Create first, delete second: if we crash in between the next run just overwrites and retries the delete.
-            await targets.CreateAsync(rule.To, ev.Uid, ics, ct);
+            // The copy gets a new UID because iCloud rejects the same UID in two calendars while the original still exists.
+            var newUid = Ics.MovedUid(ev.Uid, rule.To.ToString());
+            var ics = Ics.PrepareMove(ev.RawIcs, newUid, organizer, rule.Invite);
+            // Create first, delete second: if we crash in between the next run just overwrites the same copy and retries the delete.
+            await targets.CreateAsync(rule.To, newUid, ics, ct);
             await targets.DeleteAsync(ev, ct);
         }
     }

@@ -31,7 +31,15 @@ public sealed class FakeTarget : ITargetCalendars
         return Task.FromResult(result);
     }
 
-    public Task CreateAsync(CalendarRef calendar, string uid, string ics, CancellationToken ct) { Cal(calendar)[uid] = ics; return Task.CompletedTask; }
+    public Task CreateAsync(CalendarRef calendar, string uid, string ics, CancellationToken ct)
+    {
+        // iCloud answers 412 when the UID already exists in another calendar of the same account.
+        foreach (var (name, events) in Calendars)
+            if (name != calendar.ToString() && name.StartsWith(calendar.Account + "/") && events.ContainsKey(uid))
+                throw new InvalidOperationException($"412 Precondition Failed: UID {uid} exists in {name}");
+        Cal(calendar)[uid] = ics;
+        return Task.CompletedTask;
+    }
 
     public Task ReplaceAsync(TargetEvent existing, string ics, CancellationToken ct) { Cal(CalendarOf(existing))[existing.Uid] = ics; return Task.CompletedTask; }
 
