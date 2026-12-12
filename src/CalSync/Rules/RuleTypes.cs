@@ -39,6 +39,30 @@ public static class EventFilters
         && e.Type == SourceEventType.Default
         && !TitleContainsAny(e.Title, excludedTitleFragments);
 
+    /// <summary>
+    /// Whole-word match (case-insensitive): a fragment only counts when it is not glued to other letters or digits,
+    /// so "ala" matches "Ala", "Ala's recital" and "(ala)" but not "Pala" or "Alana".
+    /// </summary>
+    public static bool TitleContainsWord(string title, IEnumerable<string> fragments)
+    {
+        title = title.Normalize(System.Text.NormalizationForm.FormC);   // iCloud may send decomposed characters (e.g. "o" + accent)
+        foreach (var raw in fragments)
+        {
+            var fragment = raw.Normalize(System.Text.NormalizationForm.FormC);
+            if (fragment.Length == 0) continue;
+            for (var i = title.IndexOf(fragment, StringComparison.OrdinalIgnoreCase); i >= 0;
+                 i = title.IndexOf(fragment, i + 1, StringComparison.OrdinalIgnoreCase))
+            {
+                var end = i + fragment.Length;
+                var startsAtWordBoundary = !char.IsLetterOrDigit(fragment[0]) || i == 0 || !char.IsLetterOrDigit(title[i - 1]);
+                var endsAtWordBoundary = !char.IsLetterOrDigit(fragment[^1]) || end == title.Length || !char.IsLetterOrDigit(title[end]);
+                if (startsAtWordBoundary && endsAtWordBoundary) return true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>Substring match (case-insensitive): "ala" also matches "Pala".</summary>
     public static bool TitleContainsAny(string title, IEnumerable<string> fragments) =>
         fragments.Any(f => title.Contains(f, StringComparison.OrdinalIgnoreCase));
 }

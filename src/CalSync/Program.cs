@@ -6,6 +6,7 @@ using CalSync.Rules;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 var command = args.FirstOrDefault() ?? "run";
 
@@ -20,7 +21,13 @@ builder.Logging.AddSimpleConsole(o => { o.SingleLine = true; o.TimestampFormat =
 
 builder.Services.Configure<CalSyncOptions>(builder.Configuration.GetSection(CalSyncOptions.Section));
 builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddSingleton(SyncRules.Build());
+builder.Services.AddSingleton(sp =>
+{
+    var rules = RuleLoader.Build(sp.GetRequiredService<IOptions<CalSyncOptions>>().Value, SyncRules.Build());
+    if (rules.Replication.Count + rules.Moves.Count == 0)
+        sp.GetRequiredService<ILoggerFactory>().CreateLogger("CalSync").LogWarning("No rules configured: add CalSync:Replication / CalSync:Moves to the config file.");
+    return rules;
+});
 builder.Services.AddSingleton<GoogleCalendars>();
 builder.Services.AddSingleton<ISourceCalendars>(sp => sp.GetRequiredService<GoogleCalendars>());
 builder.Services.AddSingleton<CalDavCalendars>();
@@ -30,6 +37,12 @@ builder.Services.AddHostedService<Worker>();
 
 using var host = builder.Build();
 var ct = CancellationToken.None;
+
+if (command is "run" or "once" or "purge")
+{
+    try { _ = host.Services.GetRequiredService<CalSync.Rules.RuleSet>(); }   // validate the rules up front, with a readable message
+    catch (InvalidOperationException ex) { Console.Error.WriteLine(ex.Message); return 1; }
+}
 
 switch (command)
 {

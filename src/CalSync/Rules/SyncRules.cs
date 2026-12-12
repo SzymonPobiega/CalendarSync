@@ -3,9 +3,10 @@ using CalSync.Domain;
 namespace CalSync.Rules;
 
 /// <summary>
-/// *** Edit this file to define your own rules. ***
-/// Account names ("personal", "work", "icloud") must match the keys under CalSync:Google / CalSync:CalDav in the configuration.
-/// Run <c>CalSync calendars</c> to list the calendar ids / names available in each account.
+/// Optional: rules that need real code (arbitrary C# predicates). Most rules do not - define those in the config file
+/// (<c>CalSync:Replication</c> / <c>CalSync:Moves</c>, see calsync.example.json), which needs no rebuild.
+/// Rules from both places are combined; rule names must be unique across them.
+/// Account names must match the keys under CalSync:Google / CalSync:CalDav. <c>CalSync calendars</c> lists calendar ids / names.
 /// </summary>
 public static class SyncRules
 {
@@ -13,34 +14,23 @@ public static class SyncRules
 
     private static readonly IReadOnlyList<ReplicationRule> Replication =
     [
-        // Company calendar -> iCloud "Home": show up as "Spotkanie Szymon", hide anything private.
-        new ReplicationRule(
-            Name: "particular-to-work",
-            Source: new CalendarRef("particular", "szymon.pobiega@particular.net"),
-            Target: new CalendarRef("icloud", "Work"),
-            TargetTitle: "Spotkanie Szymon",
-            Filter: EventFilters.Standard(),
-            // While migrating from another sync tool (e.g. OneCal): don't duplicate entries it already created at the same time.
-            SkipIfSameTimeExists: true),
+        // Example (kept as a comment so that the default is "config file only"):
+        //
+        // new ReplicationRule(
+        //     Name: "personal-long-meetings",
+        //     Source: new CalendarRef("personal", "primary"),
+        //     Target: new CalendarRef("icloud", "Home"),
+        //     TargetTitle: "Szymon busy",
+        //     Filter: e => EventFilters.Standard()(e) && e.End - e.Start >= TimeSpan.FromMinutes(15)),
     ];
 
     private static readonly IReadOnlyList<MoveRule> Moves =
     [
-        new MoveRule(
-            Name: "family-appointments-pawel",
-            From: new CalendarRef("icloud", "Home"),
-            To: new CalendarRef("icloud", "Family"),
-            Match: e => EventFilters.TitleContainsAny(e.Title, ["Pawel", "Paweł"]),
-            Invite: ["pawel.pobiega@icloud.com"]),
-        new MoveRule(
-            Name: "family-appointments-piotr",
-            From: new CalendarRef("icloud", "Home"),
-            To: new CalendarRef("icloud", "Family"),
-            Match: e => EventFilters.TitleContainsAny(e.Title, ["Piotr"]), []),
-        new MoveRule(
-            Name: "family-appointments-ala",
-            From: new CalendarRef("icloud", "Home"),
-            To: new CalendarRef("icloud", "Family"),
-            Match: e => EventFilters.TitleContainsAny(e.Title, ["Ala", "Alicja"]), [])
+        // new MoveRule(
+        //     Name: "family-appointments",
+        //     From: new CalendarRef("icloud", "Home"),
+        //     To: new CalendarRef("icloud", "Family"),
+        //     Match: e => EventFilters.TitleContainsAny(e.Title, ["Piotr"]),
+        //     Invite: ["partner@example.com"]),
     ];
 }

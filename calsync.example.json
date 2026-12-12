@@ -6,8 +6,7 @@
     "DryRun": true,
 
     "Google": {
-      "personal": { "ClientId": "xxx.apps.googleusercontent.com", "ClientSecret": "...", "RefreshToken": "run: CalSync auth personal" },
-      "work":     { "ClientId": "xxx.apps.googleusercontent.com", "ClientSecret": "...", "RefreshToken": "run: CalSync auth work" }
+      "particular": { "ClientId": "xxx.apps.googleusercontent.com", "ClientSecret": "...", "RefreshToken": "run: CalSync auth particular" }
     },
 
     "CalDav": {
@@ -17,6 +16,43 @@
         "Password": "app-specific-password",
         "Email": "your-apple-id@example.com"
       }
-    }
+    },
+
+    // Calendars are written "account/calendar": Google calendar id (see `CalSync calendars`) or iCloud calendar name.
+    // Skipped automatically: all-day, out-of-office, focus time, declined, cancelled and unanswered invitations.
+    "Replication": [
+      {
+        "Name": "particular-to-work",
+        "Source": "particular/szymon.pobiega@particular.net",
+        "Target": "icloud/Work",
+        "Title": "Spotkanie Szymon",
+        // While migrating from another sync tool (e.g. OneCal): don't duplicate entries it already created at the same time.
+        "SkipIfSameTimeExists": true
+      }
+    ],
+
+    // Moves events from one iCloud calendar to another when the title contains any of the words (whole words, case-insensitive)
+    // and optionally invites people. Keep the rule names: they identify what a rule did.
+    "Moves": [
+      {
+        "Name": "family-appointments-pawel",
+        "From": "icloud/Home",
+        "To": "icloud/Family",
+        "TitleContainsAny": [ "Pawel", "Paweł" ],
+        "Invite": [ "pawel.pobiega@icloud.com" ]
+      },
+      {
+        "Name": "family-appointments-piotr",
+        "From": "icloud/Home",
+        "To": "icloud/Family",
+        "TitleContainsAny": [ "Piotr" ]
+      },
+      {
+        "Name": "family-appointments-ala",
+        "From": "icloud/Home",
+        "To": "icloud/Family",
+        "TitleContainsAny": [ "Ala", "Alicja" ]
+      }
+    ]
   }
 }
