@@ -43,7 +43,7 @@ public static class RuleLoader
         var to = ParseCalendar(o.To, $"{label}: To", errors);
         var fragments = o.TitleContainsAny.Where(t => !string.IsNullOrWhiteSpace(t)).ToList();
         if (fragments.Count == 0) errors.Add($"{label}: TitleContainsAny needs at least one entry.");
-        return new MoveRule(o.Name, from, to, e => EventFilters.TitleContainsAny(e.Title, fragments), o.Invite.Where(i => !string.IsNullOrWhiteSpace(i)).ToList());
+        return new MoveRule(o.Name, from, to, e => EventFilters.TitleContainsWord(e.Title, fragments), o.Invite.Where(i => !string.IsNullOrWhiteSpace(i)).ToList());
     }
 
     /// <summary>"account/calendar": split at the first slash, so calendar names may contain slashes.</summary>

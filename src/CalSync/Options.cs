@@ -70,7 +70,7 @@ public sealed class MoveRuleOptions
     /// <summary>"caldavAccount/calendar name", e.g. "icloud/Home".</summary>
     public string From { get; set; } = "";
     public string To { get; set; } = "";
-    /// <summary>Events whose title contains any of these (case-insensitive) are moved.</summary>
+    /// <summary>Events whose title contains any of these as a whole word (case-insensitive) are moved: "Ala" matches "Ala's recital" but not "Pala".</summary>
     public List<string> TitleContainsAny { get; set; } = [];
     /// <summary>E-mail addresses to invite to the moved event (needs <c>Email</c> on the CalDAV account).</summary>
     public List<string> Invite { get; set; } = [];

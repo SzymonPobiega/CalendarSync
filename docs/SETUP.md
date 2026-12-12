@@ -132,7 +132,7 @@ If your Apple ID is not an e-mail address, or you use a different CalDAV server,
    |---|---|
    | `Name` | Unique |
    | `From`, `To` | iCloud calendar -> iCloud calendar |
-   | `TitleContainsAny` | Move events whose title contains any of these (case-insensitive) |
+   | `TitleContainsAny` | Move events whose title contains any of these as a **whole word** (case-insensitive): `Ala` matches "ala", "Ala's recital", "(Ala)" but not "Pala" or "Alana". List each inflected form you need (e.g. `Ala`, `Alicja`, `Ali`). |
    | `Invite` | E-mail addresses to invite (needs `Email` on the CalDAV account) |
 
    Anything more exotic (arbitrary conditions) can still be written as C# in `src/CalSync/Rules/SyncRules.cs`; those rules are

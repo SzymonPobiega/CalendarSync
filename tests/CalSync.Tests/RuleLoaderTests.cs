@@ -50,6 +50,38 @@ public class RuleLoaderTests
         Assert.Equal(["a@b.c"], m.Invite);
     }
 
+    [Theory]
+    [InlineData("Ala", true)]
+    [InlineData("ala", true)]
+    [InlineData("ALA zajęcia", true)]
+    [InlineData("Zajęcia Ali i Ala", true)]
+    [InlineData("Ala's recital", true)]
+    [InlineData("(Ala)", true)]
+    [InlineData("Ala-Maria", true)]
+    [InlineData("Pala", false)]
+    [InlineData("Alana", false)]
+    [InlineData("Malaga trip", false)]
+    [InlineData("Ala2", false)]
+    [InlineData("PAWEŁ zajęcia", true)]
+    [InlineData("Pawełek", false)]
+    [InlineData("Pawe\u0142 plays", true)]
+    public void Move_rules_match_whole_words_only(string title, bool expected)
+    {
+        var options = Load($$"""
+            { "CalSync": { {{Accounts}},
+              "Moves": [ { "Name": "m", "From": "icloud/Home", "To": "icloud/Family", "TitleContainsAny": ["Ala", "Paweł"] } ] } }
+            """);
+        var rule = Assert.Single(RuleLoader.Build(options, NoCodeRules).Moves);
+        var ev = new TargetEvent("icloud", new Uri("http://x/1.ics"), null, "1", title, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, false, null, "");
+        Assert.Equal(expected, rule.Match(ev));
+    }
+
+    [Fact]
+    public void Decomposed_unicode_titles_still_match()
+    {
+        Assert.True(EventFilters.TitleContainsWord("Pa\u00f3\u0142 and Zo\u0301fia", ["Zófia"]));   // "ó" written as o + combining acute
+    }
+
     [Fact]
     public void IncludeUnanswered_lets_unanswered_invitations_through_but_not_declined_ones()
     {
