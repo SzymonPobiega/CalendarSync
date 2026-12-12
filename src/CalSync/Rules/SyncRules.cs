@@ -19,7 +19,9 @@ public static class SyncRules
             Source: new CalendarRef("work", "primary"),
             Target: new CalendarRef("icloud", "Home"),
             TargetTitle: "Szymon's meeting",
-            Filter: EventFilters.Standard("private", "lunch")),
+            Filter: EventFilters.Standard("private", "lunch"),
+            // While migrating from another sync tool (e.g. OneCal): don't duplicate entries it already created at the same time.
+            SkipIfSameTimeExists: true),
 
         // Personal Google calendar -> iCloud "Home".
         new ReplicationRule(

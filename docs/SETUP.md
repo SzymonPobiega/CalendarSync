@@ -122,6 +122,14 @@ If your Apple ID is not an e-mail address, or you use a different CalDAV server,
 3. Set `"DryRun": false`, run `once` again, and check the iCloud calendar on your phone.
    Test the invitation with a throwaway event first, because iCloud's invitation behaviour is the least predictable part.
 
+### Migrating from OneCal (or another sync tool)
+Pause the OneCal sync (don't delete its entries yet) and set `SkipIfSameTimeExists: true` on the replication rule.
+CalSync never modifies or deletes events it didn't create, and with this option it also won't add a copy where an event with
+exactly the same start and end already exists in the target calendar. Check the log line `skipped N (same time already exists)`.
+Later, delete OneCal's entries when you're ready; CalSync fills in the gaps on its next run.
+Limits: it matches on time only (not title), so a hand-made event at the same time also suppresses a copy, and
+recurring events are compared by their first occurrence only (OneCal normally creates one-off copies, so this is usually fine).
+
 ## 6. Home Assistant Green
 
 See the README section "Home Assistant Green". The config file goes to the add-on's config folder:

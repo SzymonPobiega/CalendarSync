@@ -8,7 +8,8 @@ namespace CalSync.Engine;
 public sealed record ReplicationPlan(
     IReadOnlyList<DesiredEvent> Create,
     IReadOnlyList<(TargetEvent Existing, DesiredEvent Desired)> Update,
-    IReadOnlyList<TargetEvent> Delete)
+    IReadOnlyList<TargetEvent> Delete,
+    int SkippedForeign = 0)
 {
     public bool IsEmpty => Create.Count == 0 && Update.Count == 0 && Delete.Count == 0;
 }
@@ -40,16 +41,24 @@ public static class ReplicationPlanner
             .ToDictionary(g => g.Key, g => g.First());
         var desiredByUid = desired.ToDictionary(d => d.Uid);
 
+        var foreign = rule.SkipIfSameTimeExists
+            ? targetEvents.Where(t => t.SyncRule is null).Select(t => (t.Start, t.End)).ToHashSet()
+            : [];
+        var skipped = 0;
         var create = new List<DesiredEvent>();
         var update = new List<(TargetEvent, DesiredEvent)>();
         foreach (var d in desired)
         {
-            if (!existing.TryGetValue(d.Uid, out var current)) create.Add(d);
+            if (!existing.TryGetValue(d.Uid, out var current))
+            {
+                if (foreign.Contains((d.Start, d.End))) skipped++;
+                else create.Add(d);
+            }
             else if (current.Title != d.Title || current.Start != d.Start || current.End != d.End || current.IsRecurring)
                 update.Add((current, d));
         }
 
         var delete = existing.Values.Where(t => !desiredByUid.ContainsKey(t.Uid)).ToList();
-        return new ReplicationPlan(create, update, delete);
+        return new ReplicationPlan(create, update, delete, skipped);
     }
 }

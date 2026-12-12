@@ -48,8 +48,8 @@ public sealed class SyncEngine(
         var desired = ReplicationPlanner.Desired(rule, sourceEvents, end);
         var plan = ReplicationPlanner.Plan(rule, desired, targetEvents);
 
-        log.LogInformation("[{Rule}] {Source} -> {Target}: {Src} source events, {Des} to replicate; +{C} ~{U} -{D}",
-            rule.Name, rule.Source, rule.Target, sourceEvents.Count, desired.Count, plan.Create.Count, plan.Update.Count, plan.Delete.Count);
+        log.LogInformation("[{Rule}] {Source} -> {Target}: {Src} source events, {Des} to replicate; +{C} ~{U} -{D}, skipped {S} (same time already exists)",
+            rule.Name, rule.Source, rule.Target, sourceEvents.Count, desired.Count, plan.Create.Count, plan.Update.Count, plan.Delete.Count, plan.SkippedForeign);
         if (plan.IsEmpty) return;
 
         foreach (var d in plan.Create)
