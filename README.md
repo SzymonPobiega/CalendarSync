@@ -28,7 +28,7 @@ events not created by a rule are never modified by replication; moves are create
 Step-by-step instructions (Google Cloud console, OAuth consent screen, refresh tokens, iCloud app password, config, dry run):
 **[docs/SETUP.md](docs/SETUP.md)**.
 
-Commands: `run` (default, loops), `once`, `auth <google-account>`, `calendars`.
+Commands: `run` (default, loops), `once`, `auth <google-account>`, `calendars`, `purge <rule>` (deletes the events a rule created).
 
 ## Home Assistant Green
 
