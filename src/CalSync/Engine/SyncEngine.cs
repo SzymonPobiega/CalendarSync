@@ -109,7 +109,8 @@ public sealed class SyncEngine(
         var events = await targets.GetEventsAsync(rule.From, now, now.AddDays(_opt.MoveWindowDays), ct);
 
         // Never move copies that CalSync itself replicated.
-        var matches = events.Where(e => e.SyncRule is null && rule.Match(e)).ToList();
+        // A recurring event shows up once per occurrence in the window, but it is one resource that moves as a whole.
+        var matches = events.Where(e => e.SyncRule is null && rule.Match(e)).DistinctBy(e => e.Href).ToList();
         if (matches.Count == 0) return;
 
         string? organizer = null;

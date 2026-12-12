@@ -178,6 +178,39 @@ public class EngineTests
         Assert.Equal(["foreign"], _target.Calendars["icloud/Home"].Keys);
     }
 
+    [Fact]
+    public async Task SkipIfSameTimeExists_recognises_occurrences_of_a_recurring_foreign_event()
+    {
+        // OneCal-style recurring copy: daily at 09:00-09:45 UTC since long ago. Its DTSTART is far in the past.
+        const string series = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:x\r\nBEGIN:VEVENT\r\nUID:series\r\nDTSTAMP:20260101T000000Z\r\n" +
+            "DTSTART:20260105T090000Z\r\nDTEND:20260105T094500Z\r\nRRULE:FREQ=DAILY\r\nSUMMARY:Szymon's meeting\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+        _target.Seed(Home, "series", series);
+        _source.Events.AddRange([
+            new SourceEvent("a", "Standup", Now.AddDays(1), Now.AddDays(1).AddMinutes(45), false, SourceEventType.Default, false, false),   // 15 Dec 09:00 matches an occurrence
+            new SourceEvent("b", "Other", Now.AddDays(1).AddHours(2), Now.AddDays(1).AddHours(3), false, SourceEventType.Default, false, false),
+        ]);
+
+        await Engine(Replicate(WorkToHome() with { SkipIfSameTimeExists = true })).RunOnceAsync(default);
+
+        var copies = HomeEvents().Where(e => e.SyncRule == "work-to-home").ToList();
+        Assert.Equal(Now.AddDays(1).AddHours(2), Assert.Single(copies).Start);
+    }
+
+    [Fact]
+    public async Task Recurring_event_matching_a_move_rule_is_moved_once_as_a_whole()
+    {
+        const string series = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:x\r\nBEGIN:VEVENT\r\nUID:series\r\nDTSTAMP:20260101T000000Z\r\n" +
+            "DTSTART:20260105T180000Z\r\nDTEND:20260105T190000Z\r\nRRULE:FREQ=DAILY\r\nSUMMARY:Piotr training\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+        _target.Seed(Home, "series", series);
+
+        await Engine(new([], [Move()])).RunOnceAsync(default);
+
+        Assert.Empty(_target.Calendars["icloud/Home"]);
+        var moved = Assert.Single(_target.Calendars["icloud/Family"]).Value;
+        Assert.Contains("RRULE:FREQ=DAILY", moved);
+        Assert.Contains("ATTENDEE", moved);
+    }
+
     // ---- move rules --------------------------------------------------------------------------------------------
 
     private static MoveRule Move() => new("family", Home, Family, e => EventFilters.TitleContainsAny(e.Title, ["Piotr", "Pawel", "Ala"]), ["partner@example.com"]);

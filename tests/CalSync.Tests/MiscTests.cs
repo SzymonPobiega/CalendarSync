@@ -24,24 +24,40 @@ public class MiscTests
     {
         var now = DateTimeOffset.UtcNow;
         var ics = Ics.Build(new DesiredEvent("u@x", "A, B; C\\D", now, now.AddHours(1)), "rule;1", now);
-        var parsed = Ics.Parse(new Uri("http://x/u.ics"), null, ics)!;
+        var parsed = Ics.ParseOccurrences(new Uri("http://x/u.ics"), null, ics, now.AddDays(-1), now.AddDays(1)).Single();
         Assert.Equal("A, B; C\\D", parsed.Title);
         Assert.Equal("rule;1", parsed.SyncRule);
         Assert.Equal(now.AddHours(1) - now, parsed.End - parsed.Start);
     }
 
-    [Fact]
-    public void Ics_parse_detects_recurrence_and_AddAttendees_covers_every_vevent()
-    {
-        const string ics = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:x\r\n" +
-            "BEGIN:VEVENT\r\nUID:s1\r\nDTSTAMP:20261201T000000Z\r\nDTSTART:20261215T100000Z\r\nDTEND:20261215T110000Z\r\nRRULE:FREQ=WEEKLY\r\nSUMMARY:Weekly Piotr\r\nEND:VEVENT\r\n" +
-            "BEGIN:VEVENT\r\nUID:s1\r\nRECURRENCE-ID:20261222T100000Z\r\nDTSTAMP:20261201T000000Z\r\nDTSTART:20261222T120000Z\r\nDTEND:20261222T130000Z\r\nSUMMARY:Weekly Piotr\r\nEND:VEVENT\r\n" +
-            "END:VCALENDAR\r\n";
-        var parsed = Ics.Parse(new Uri("http://x/s1.ics"), null, ics)!;
-        Assert.True(parsed.IsRecurring);
-        Assert.Equal(new DateTimeOffset(2026, 12, 15, 10, 0, 0, TimeSpan.Zero), parsed.Start);
+    private const string WeeklySeries = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:x\r\n" +
+        // weekly on Tuesdays 10:00-11:00 UTC, started long before the window; the 22 Dec instance was moved to 12:00; 29 Dec is cancelled
+        "BEGIN:VEVENT\r\nUID:s1\r\nDTSTAMP:20261201T000000Z\r\nDTSTART:20260106T100000Z\r\nDTEND:20260106T110000Z\r\nRRULE:FREQ=WEEKLY\r\nEXDATE:20261229T100000Z\r\nSUMMARY:Weekly Piotr\r\nEND:VEVENT\r\n" +
+        "BEGIN:VEVENT\r\nUID:s1\r\nRECURRENCE-ID:20261222T100000Z\r\nDTSTAMP:20261201T000000Z\r\nDTSTART:20261222T120000Z\r\nDTEND:20261222T130000Z\r\nSUMMARY:Weekly Piotr (moved)\r\nEND:VEVENT\r\n" +
+        "END:VCALENDAR\r\n";
 
-        var patched = Ics.AddAttendees(ics, "me@icloud.com", ["a@x.com"]);
+    [Fact]
+    public void Recurring_series_is_expanded_into_the_occurrences_inside_the_window()
+    {
+        var from = new DateTimeOffset(2026, 12, 14, 0, 0, 0, TimeSpan.Zero);
+        var to = new DateTimeOffset(2027, 1, 6, 0, 0, 0, TimeSpan.Zero);
+        var items = Ics.ParseOccurrences(new Uri("http://x/s1.ics"), null, WeeklySeries, from, to).OrderBy(e => e.Start).ToList();
+
+        // 15 Dec, 22 Dec (moved instance), [29 Dec excluded by EXDATE], 5 Jan
+        Assert.Equal(
+            [new DateTimeOffset(2026, 12, 15, 10, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 12, 22, 12, 0, 0, TimeSpan.Zero), new DateTimeOffset(2027, 1, 5, 10, 0, 0, TimeSpan.Zero)],
+            items.Select(e => e.Start));
+        Assert.All(items, e => Assert.True(e.IsRecurring));
+        Assert.Equal("Weekly Piotr (moved)", items[1].Title);
+        Assert.Equal(TimeSpan.FromHours(1), items[0].End - items[0].Start);
+    }
+
+    [Fact]
+    public void Events_outside_the_window_yield_nothing_and_AddAttendees_covers_every_vevent()
+    {
+        Assert.Empty(Ics.ParseOccurrences(new Uri("http://x/s1.ics"), null, WeeklySeries, new DateTimeOffset(2026, 12, 30, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2027, 1, 2, 0, 0, 0, TimeSpan.Zero)));
+
+        var patched = Ics.AddAttendees(WeeklySeries, "me@icloud.com", ["a@x.com"]);
         Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(patched, "ATTENDEE").Count);
         Assert.Contains("RRULE:FREQ=WEEKLY", patched);
         // Adding again must not duplicate attendees.

@@ -130,7 +130,8 @@ Later, delete OneCal's entries when you're ready; CalSync fills in the gaps on i
 The title is compared with the rule's `TargetTitle`, so with two source calendars replicated as "Spotkanie Szymon" and "Spotkanie Monika"
 into the same Apple calendar, each rule only recognises its own entries and a same-time entry with the other title doesn't suppress anything.
 Make sure `TargetTitle` is spelled exactly like the titles OneCal produces.
-Limits: a hand-made event with the same time and title also suppresses a copy, and recurring events are compared by their first occurrence only (OneCal normally creates one-off copies, so this is usually fine).
+Recurring events on the target (OneCal copies recurring meetings as recurring) are expanded, so every occurrence in the window is compared.
+Limit: a hand-made event with the same time and title also suppresses a copy.
 
 ## 6. Home Assistant Green
 

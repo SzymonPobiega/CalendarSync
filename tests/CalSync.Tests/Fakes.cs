@@ -25,8 +25,8 @@ public sealed class FakeTarget : ITargetCalendars
     public Task<IReadOnlyList<TargetEvent>> GetEventsAsync(CalendarRef calendar, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
     {
         IReadOnlyList<TargetEvent> result = Cal(calendar)
-            .Select(kv => Ics.Parse(new Uri($"http://fake/{calendar.Account}/{calendar.Calendar}/{kv.Key}.ics"), null, kv.Value)! with { Account = calendar.Account })
-            .Where(e => e.End > from && e.Start < to)
+            .SelectMany(kv => Ics.ParseOccurrences(new Uri($"http://fake/{calendar.Account}/{calendar.Calendar}/{kv.Key}.ics"), null, kv.Value, from, to))
+            .Select(e => e with { Account = calendar.Account })
             .ToList();
         return Task.FromResult(result);
     }
