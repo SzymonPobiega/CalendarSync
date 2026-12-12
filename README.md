@@ -3,7 +3,7 @@
 Self-hosted calendar sync for a Home Assistant Green (or any Docker host). .NET 10, no database, no state.
 
 * **Replication** (Google -> iCloud): copies events of the next 7 days as *one-off* events with a hard-coded title.
-  Skips all-day, out-of-office, focus-time, declined and cancelled events and anything whose title matches your filter.
+  Skips all-day, out-of-office, focus-time, declined, cancelled and not-yet-answered (neither accepted nor declined) events and anything whose title matches your filter.
   Every run diffs "what should exist" against "what exists" and creates / updates / deletes only the events it created
   itself (marked with `X-CALSYNC-RULE`, deterministic UID), so it is idempotent and stays correct as sources change.
 * **Move rules** (CalDAV -> CalDAV): events matching a predicate are moved to another calendar and, optionally, invitations are sent.

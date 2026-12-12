@@ -29,11 +29,12 @@ public sealed record RuleSet(IReadOnlyList<ReplicationRule> Replication, IReadOn
 /// <summary>Building blocks for <see cref="ReplicationRule.Filter"/>.</summary>
 public static class EventFilters
 {
-    /// <summary>Skips cancelled, declined, all-day, out-of-office and non-"normal" events (focus time, working location, ...),
+    /// <summary>Skips cancelled, declined, not-yet-answered invitations, all-day, out-of-office and non-"normal" events (focus time, working location, ...),
     /// plus anything whose title contains one of <paramref name="excludedTitleFragments"/> (case-insensitive).</summary>
     public static Func<SourceEvent, bool> Standard(params string[] excludedTitleFragments) => e =>
         !e.IsCancelled
         && !e.IsDeclined
+        && !e.IsUnanswered      // invited, but neither accepted nor declined ("maybe" still counts as answered). To include them: Standard()(e with { IsUnanswered = false })
         && !e.IsAllDay
         && e.Type == SourceEventType.Default
         && !TitleContainsAny(e.Title, excludedTitleFragments);

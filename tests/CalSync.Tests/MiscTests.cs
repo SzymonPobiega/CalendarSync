@@ -90,6 +90,21 @@ public class MiscTests
         })!;
         Assert.False(timed.IsAllDay);
         Assert.True(timed.IsDeclined);
+        Assert.False(timed.IsUnanswered);
+
+        var pending = GoogleCalendars.Map(new Event
+        {
+            Id = "9", Summary = "Invite", Start = new EventDateTime { DateTimeDateTimeOffset = DateTimeOffset.UtcNow }, End = new EventDateTime { DateTimeDateTimeOffset = DateTimeOffset.UtcNow.AddHours(1) },
+            Attendees = [new EventAttendee { Self = true, ResponseStatus = "needsAction" }, new EventAttendee { Email = "other@x.com", ResponseStatus = "accepted" }],
+        })!;
+        Assert.True(pending.IsUnanswered);
+
+        var tentative = GoogleCalendars.Map(new Event
+        {
+            Id = "10", Start = new EventDateTime { DateTimeDateTimeOffset = DateTimeOffset.UtcNow }, End = new EventDateTime { DateTimeDateTimeOffset = DateTimeOffset.UtcNow.AddHours(1) },
+            Attendees = [new EventAttendee { Self = true, ResponseStatus = "tentative" }],
+        })!;
+        Assert.False(tentative.IsUnanswered);
         Assert.Equal(new DateTimeOffset(2026, 12, 14, 9, 0, 0, TimeSpan.Zero), timed.Start);
 
         var allDay = GoogleCalendars.Map(new Event { Id = "2", Start = new EventDateTime { Date = "2026-12-24" }, End = new EventDateTime { Date = "2026-12-25" } })!;
