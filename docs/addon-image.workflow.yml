@@ -1,3 +1,4 @@
+# Copy this file to .github/workflows/addon-image.yml (a token without the "workflow" scope cannot push it there).
 name: Build add-on image
 
 # Builds and pushes ghcr.io/<owner>/calsync-{aarch64,amd64}:<version> where <version> is read from calsync/config.yaml.

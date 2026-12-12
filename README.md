@@ -45,7 +45,9 @@ Changing rules or accounts later: edit `calsync.json`, restart the add-on.
 
 ### Publishing a new version (maintainer)
 The add-on uses pre-built images `ghcr.io/szymonpobiega/calsync-{aarch64,amd64}:<version>`, built by
-[`.github/workflows/addon-image.yml`](.github/workflows/addon-image.yml) when code changes are pushed to `main`.
+a GitHub Actions workflow when code changes are pushed to `main`. The workflow file is kept in
+[`docs/addon-image.workflow.yml`](docs/addon-image.workflow.yml); **one-time:** copy it to `.github/workflows/addon-image.yml` and push
+(`mkdir -p .github/workflows && cp docs/addon-image.workflow.yml .github/workflows/addon-image.yml`).
 For a release, bump `version` in `calsync/config.yaml` in the same commit; Home Assistant then offers the update
 (once the workflow has finished). One-time: after the first workflow run, open the package on GitHub
 (profile -> Packages -> `calsync-aarch64` and `calsync-amd64` -> Package settings) and set the visibility to **Public**,
