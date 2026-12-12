@@ -17,6 +17,37 @@
         "Password": "app-specific-password",
         "Email": "your-apple-id@example.com"
       }
-    }
+    },
+
+    // Calendars are written "account/calendar": Google calendar id (see `CalSync calendars`) or iCloud calendar name.
+    // Skipped automatically: all-day, out-of-office, focus time, declined, cancelled and unanswered invitations.
+    "Replication": [
+      {
+        "Name": "work-to-home",
+        "Source": "work/primary",
+        "Target": "icloud/Home",
+        "Title": "Szymon's meeting",
+        "ExcludeTitleContains": [ "private", "lunch" ],
+        "SkipIfSameTimeExists": true
+      },
+      {
+        "Name": "personal-to-home",
+        "Source": "personal/primary",
+        "Target": "icloud/Home",
+        "Title": "Szymon busy",
+        "IncludeUnanswered": false
+      }
+    ],
+
+    // Moves events from one iCloud calendar to another when the title contains any of the words, and invites the listed people.
+    "Moves": [
+      {
+        "Name": "family-appointments",
+        "From": "icloud/Home",
+        "To": "icloud/Family",
+        "TitleContainsAny": [ "Piotr", "Pawel", "Ala" ],
+        "Invite": [ "partner@example.com" ]
+      }
+    ]
   }
 }

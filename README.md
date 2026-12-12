@@ -7,13 +7,13 @@ Self-hosted calendar sync for a Home Assistant Green (or any Docker host). .NET 
   Every run diffs "what should exist" against "what exists" and creates / updates / deletes only the events it created
   itself (marked with `X-CALSYNC-RULE`, deterministic UID), so it is idempotent and stays correct as sources change.
 * **Move rules** (CalDAV -> CalDAV): events matching a predicate are moved to another calendar and, optionally, invitations are sent.
-* Rules are plain C# in [`src/CalSync/Rules/SyncRules.cs`](src/CalSync/Rules/SyncRules.cs).
+* Rules are defined in the config file (`Replication` / `Moves` in `calsync.json`, no rebuild needed); rules needing arbitrary logic can be written in C# in [`src/CalSync/Rules/SyncRules.cs`](src/CalSync/Rules/SyncRules.cs).
 
 ## Code map
 
 | Path | What |
 |---|---|
-| `Rules/` | `ReplicationRule`, `MoveRule`, filters, **your rules** (`SyncRules.cs`) |
+| `Rules/` | `ReplicationRule`, `MoveRule`, filters, `RuleLoader` (config -> rules), optional code rules (`SyncRules.cs`) |
 | `Engine/ReplicationPlanner.cs` | Pure diff logic (no I/O) |
 | `Engine/SyncEngine.cs` | Runs rules, applies plans, dry-run, failure isolation |
 | `Engine/Ics.cs` | Build / parse / patch iCalendar text (Ical.Net for parsing) |
@@ -42,7 +42,7 @@ docker buildx build --platform linux/arm64 -t ghcr.io/<you>/calsync-aarch64:0.1.
 2. Settings -> Add-ons -> Add-on store -> ⋮ -> Check for updates -> *Local add-ons* -> CalSync -> Install.
 3. Put your config at `addon_configs/local_calsync/calsync.json` on the HA host (see `calsync.example.json`), start the add-on, watch the Log tab.
 
-Whenever you change rules: rebuild, push, bump `version`, update the add-on.
+Changing rules or accounts only needs an edit of `calsync.json` and a restart of the add-on. Rebuild the image only when the code changes (including rules written in `SyncRules.cs`).
 
 ## Tests
 ```bash

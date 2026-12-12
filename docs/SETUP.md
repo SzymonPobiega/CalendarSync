@@ -113,7 +113,31 @@ If your Apple ID is not an e-mail address, or you use a different CalDAV server,
 
 ## 5. Rules and dry run
 
-1. Edit `src/CalSync/Rules/SyncRules.cs` (account names must match config; calendar ids/names come from `calendars`).
+1. Define the rules in `calsync.json` under `Replication` and `Moves` (see `calsync.example.json`; comments are allowed).
+   Calendars are written `"account/calendar"`: the account name from your config, then the Google calendar id (`primary`, or the address
+   shown by `calendars`) or the exact iCloud calendar name. Changing rules needs no rebuild: edit the file, restart.
+
+   | Replication rule field | Meaning |
+   |---|---|
+   | `Name` | Unique. It marks the events the rule creates, so don't rename it later or the old copies become "foreign". |
+   | `Source`, `Target` | Google calendar -> iCloud calendar |
+   | `Title` | Title of every copy |
+   | `ExcludeTitleContains` | Don't replicate if the title contains any of these (case-insensitive) |
+   | `IncludeUnanswered` | Default `false`: invitations you neither accepted nor declined are skipped |
+   | `SkipIfSameTimeExists` | Don't duplicate entries another tool already created (see below) |
+
+   All-day, out-of-office, focus-time, declined and cancelled events are always skipped.
+
+   | Move rule field | Meaning |
+   |---|---|
+   | `Name` | Unique |
+   | `From`, `To` | iCloud calendar -> iCloud calendar |
+   | `TitleContainsAny` | Move events whose title contains any of these (case-insensitive) |
+   | `Invite` | E-mail addresses to invite (needs `Email` on the CalDAV account) |
+
+   Anything more exotic (arbitrary conditions) can still be written as C# in `src/CalSync/Rules/SyncRules.cs`; those rules are
+   combined with the ones from the config file, and names must stay unique across both. At startup the rules are validated and
+   mistakes (unknown account, bad calendar format, duplicate name) are reported together with a clear message.
 2. Keep `"DryRun": true` in the config and run one pass:
    ```bash
    dotnet run --project src/CalSync -- once
@@ -123,7 +147,7 @@ If your Apple ID is not an e-mail address, or you use a different CalDAV server,
    Test the invitation with a throwaway event first, because iCloud's invitation behaviour is the least predictable part.
 
 ### Migrating from OneCal (or another sync tool)
-Pause the OneCal sync (don't delete its entries yet) and set `SkipIfSameTimeExists: true` on the replication rule.
+Pause the OneCal sync (don't delete its entries yet) and set `"SkipIfSameTimeExists": true` on the replication rule.
 CalSync never modifies or deletes events it didn't create, and with this option it also won't add a copy where an event with
 exactly the same start, end and title (case-insensitive) already exists in the target calendar. Check the log line `skipped N (same time already exists)`.
 Later, delete OneCal's entries when you're ready; CalSync fills in the gaps on its next run.
@@ -137,3 +161,4 @@ Limit: a hand-made event with the same time and title also suppresses a copy.
 
 See the README section "Home Assistant Green". The config file goes to the add-on's config folder:
 with the Samba share enabled it is the folder `addon_configs/local_calsync/`, as `calsync.json` (use `CALSYNC_CONFIG_FILE` only for running outside HA).
+Because accounts *and rules* live in that file, changing a rule is: edit `calsync.json` (File Editor / Samba), restart the add-on. No rebuild.
