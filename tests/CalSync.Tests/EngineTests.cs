@@ -24,8 +24,8 @@ public class EngineTests
         new(rules, _source, _target, Options.Create(new CalSyncOptions { DryRun = dryRun }), _clock, NullLogger<SyncEngine>.Instance);
 
     private static SourceEvent Ev(string id, string title, double startHours, double lengthHours = 1, bool allDay = false,
-        SourceEventType type = SourceEventType.Default, bool declined = false, bool cancelled = false) =>
-        new(id, title, Now.AddHours(startHours), Now.AddHours(startHours + lengthHours), allDay, type, cancelled, declined);
+        SourceEventType type = SourceEventType.Default, bool declined = false, bool cancelled = false, bool unanswered = false) =>
+        new(id, title, Now.AddHours(startHours), Now.AddHours(startHours + lengthHours), allDay, type, cancelled, declined, unanswered);
 
     private static RuleSet Replicate(ReplicationRule r) => new([r], []);
 
@@ -58,9 +58,27 @@ public class EngineTests
             Ev("declined", "Meh", 1, declined: true),
             Ev("cancelled", "Gone", 1, cancelled: true),
             Ev("private", "Dentist (PRIVATE)", 1),
+            Ev("unanswered", "Not yet answered", 1, unanswered: true),
         ]);
         await Engine(Replicate(WorkToHome())).RunOnceAsync(default);
         Assert.Single(HomeEvents());
+    }
+
+    [Fact]
+    public async Task Accepting_an_invitation_creates_the_copy_and_unanswering_removes_it()
+    {
+        _source.Events.Add(Ev("a", "Invite", 2, unanswered: true));
+        var engine = Engine(Replicate(WorkToHome()));
+        await engine.RunOnceAsync(default);
+        Assert.Empty(HomeEvents());
+
+        _source.Events[0] = Ev("a", "Invite", 2);          // accepted
+        await engine.RunOnceAsync(default);
+        Assert.Single(HomeEvents());
+
+        _source.Events[0] = Ev("a", "Invite", 2, declined: true);
+        await engine.RunOnceAsync(default);
+        Assert.Empty(HomeEvents());
     }
 
     [Fact]

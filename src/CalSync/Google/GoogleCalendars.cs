@@ -69,7 +69,8 @@ public sealed class GoogleCalendars(IOptions<CalSyncOptions> options) : ISourceC
                 _ => SourceEventType.Other,
             },
             IsCancelled: e.Status == "cancelled",
-            IsDeclined: self?.ResponseStatus == "declined");
+            IsDeclined: self?.ResponseStatus == "declined",
+            IsUnanswered: self?.ResponseStatus == "needsAction");
     }
 
     private static DateTimeOffset? ParseDate(string? date) =>

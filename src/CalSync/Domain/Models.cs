@@ -18,7 +18,8 @@ public sealed record SourceEvent(
     bool IsAllDay,
     SourceEventType Type,
     bool IsCancelled,
-    bool IsDeclined);
+    bool IsDeclined,
+    bool IsUnanswered = false);   // an invitation you have neither accepted, declined nor answered "maybe" to
 
 /// <summary>An event read from a target (CalDAV / iCloud) calendar.</summary>
 public sealed record TargetEvent(
