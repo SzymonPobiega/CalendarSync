@@ -7,7 +7,7 @@ namespace CalSync.Rules;
 /// (typed by hand, or synced by another tool such as OneCal) with exactly the same start, end <b>and title</b> (case-insensitive) as the copy
 /// would have. Different titles on the same time slot (e.g. a second source calendar replicated with another title) do not count.
 /// Useful while migrating from another sync tool. Existing events are never modified or deleted either way.
-/// Recurring events are compared by their first occurrence only.</param>
+/// Recurring events on the target are expanded, so each occurrence in the window is compared.</param>
 public sealed record ReplicationRule(
     string Name,
     CalendarRef Source,

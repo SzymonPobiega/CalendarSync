@@ -34,18 +34,29 @@ public static class Ics
         return sb.ToString();
     }
 
-    /// <summary>Parses the main VEVENT (the series master if recurring). Returns null if there is none.</summary>
-    public static TargetEvent? Parse(Uri href, string? etag, string ics)
+    /// <summary>
+    /// Parses a CalDAV resource into the event instances that overlap [from, to). Recurring events are expanded (honouring EXDATE and
+    /// modified instances), so a weekly meeting that started a year ago is seen at this week's date, not at its original start.
+    /// A one-off event yields one item (if it overlaps the window), a recurring series yields one item per occurrence.
+    /// </summary>
+    public static IReadOnlyList<TargetEvent> ParseOccurrences(Uri href, string? etag, string ics, DateTimeOffset from, DateTimeOffset to)
     {
         var calendar = Calendar.Load(ics);
-        var ev = calendar?.Events.FirstOrDefault(x => x.RecurrenceIdentifier == null) ?? calendar?.Events.FirstOrDefault();
-        if (ev?.DtStart is null || ev.Uid is null) return null;
+        if (calendar is null) return [];
 
-        var start = ToUtc(ev.DtStart);
-        var end = ev.DtEnd is not null ? ToUtc(ev.DtEnd) : start + (ev.Duration?.ToTimeSpan(ev.DtStart) ?? TimeSpan.Zero);
-        var rule = ev.Properties.Get<string>(RuleProperty);
-        var isRecurring = ev.RecurrenceRule is not null || ev.RecurrenceRules.Count > 0;
-        return new TargetEvent("", href, etag, ev.Uid, ev.Summary ?? "", start, end, isRecurring, rule, ics);
+        var result = new List<TargetEvent>();
+        foreach (var occurrence in calendar.GetOccurrences(new CalDateTime(from.UtcDateTime, "UTC")).TakeWhileBefore(new CalDateTime(to.UtcDateTime, "UTC")))
+        {
+            if (occurrence.Source is not CalendarEvent ev || ev.Uid is null) continue;
+            var start = ToUtc(occurrence.Period.StartTime);
+            // Every occurrence keeps the duration of its source VEVENT (Period.EndTime is not reliably filled in for expanded instances).
+            var length = ev.DtEnd is not null ? ToUtc(ev.DtEnd) - ToUtc(ev.DtStart) : ev.Duration?.ToTimeSpan(ev.DtStart) ?? TimeSpan.Zero;
+            var end = start + length;
+            var isRecurring = ev.RecurrenceRule is not null || ev.RecurrenceRules.Count > 0 || ev.RecurrenceIdentifier is not null;
+            result.Add(new TargetEvent("", href, etag, ev.Uid, ev.Summary ?? "", start, end, isRecurring,
+                ev.Properties.Get<string>(RuleProperty), ics));
+        }
+        return result;
     }
 
     /// <summary>Adds ORGANIZER (if missing) and the given attendees to every VEVENT of the resource.</summary>

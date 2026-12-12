@@ -37,7 +37,7 @@ public sealed class CalDavCalendars : ITargetCalendars
         {
             try
             {
-                if (Ics.Parse(raw.Href, raw.ETag, raw.Ics) is { } ev) result.Add(ev with { Account = calendar.Account });
+                result.AddRange(Ics.ParseOccurrences(raw.Href, raw.ETag, raw.Ics, from, to).Select(ev => ev with { Account = calendar.Account }));
             }
             catch (Exception ex)
             {
